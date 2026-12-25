@@ -1,0 +1,83 @@
+/* Conta do orçamento. Não sabe o que é elétrica, nem o que é tela.
+   Dinheiro sempre em centavos inteiros; quantidade em milésimos inteiros. */
+(function (raiz) {
+  var MAX = 99999999; // R$ 999.999,99
+
+  // Aceita 18 | 18,5 | 18.50 | 1.234,56 | R$ 18,00. Vazio devolve null.
+  function lerNumero(texto, casas) {
+    var t = String(texto == null ? "" : texto).replace(/[^\d.,]/g, "");
+    if (!/\d/.test(t)) return null;
+    var v = t.lastIndexOf(","), p = t.lastIndexOf("."), sep = -1;
+    if (v > -1) sep = v;
+    else if (p > -1 && !(t.length - p === 4 && t.indexOf(".") > 0) && t.indexOf(".") === p) sep = p;
+    var int = (sep > -1 ? t.slice(0, sep) : t).replace(/\D/g, "") || "0";
+    var dec = sep > -1 ? t.slice(sep + 1).replace(/\D/g, "") : "";
+    dec = (dec + "0000000").slice(0, casas + 1);
+    var n = Number(int) * Math.pow(10, casas) + Number(dec.slice(0, casas)) + (Number(dec[casas]) >= 5 ? 1 : 0);
+    return Math.min(n, MAX);
+  }
+  function lerReais(t) { return lerNumero(t, 2); }
+  function lerQtd(t) { return lerNumero(t, 3); }
+
+  function reais(c) {
+    var s = String(Math.abs(Math.round(c || 0))).padStart(3, "0");
+    return "R$ " + s.slice(0, -2).replace(/\B(?=(\d{3})+(?!\d))/g, ".") + "," + s.slice(-2);
+  }
+  function campoReais(c) { return c == null ? "" : reais(c).slice(3); }
+  function qtd(m) {
+    if (m == null) return "";
+    var s = String(m).padStart(4, "0"), d = s.slice(-3).replace(/0+$/, "");
+    return s.slice(0, -3) + (d ? "," + d : "");
+  }
+
+  function subtotal(item) {
+    var q = lerQtd(item.qtd), p = lerReais(item.preco);
+    return q == null || p == null ? 0 : Math.round(q * p / 1000);
+  }
+  // Quanto sobra no material: preço cobrado menos o que o dono pagou. Só itens com custo anotado entram.
+  function sobra(o) {
+    return o.itens.reduce(function (s, i) { var c = lerReais(i.custo); return c == null || lerReais(i.preco) == null ? s : { tem: true, valor: s.valor + subtotal(i) - Math.round((lerQtd(i.qtd) || 0) * c / 1000) }; }, { tem: false, valor: 0 });
+  }
+  function entrada(o) { return Math.min(lerReais(o.sinal) || 0, totais(o).total); }
+  function vazio(item) { return !String(item.nome || "").trim() && lerReais(item.preco) == null; }
+  function totais(o) {
+    var mat = o.itens.reduce(function (s, i) { return s + subtotal(i); }, 0);
+    var mao = lerReais(o.maoDeObra) || 0;
+    return { material: mat, maoDeObra: mao, total: mat + mao };
+  }
+  // O que falta para virar proposta. Linha toda vazia é ignorada.
+  function pendencias(o) {
+    var f = [];
+    o.itens.forEach(function (i) {
+      if (vazio(i)) return;
+      if (!String(i.nome || "").trim()) f.push({ id: i.id, campo: "nome", msg: "Escreva o nome do material." });
+      if (!lerQtd(i.qtd)) f.push({ id: i.id, campo: "qtd", msg: "Coloque a quantidade." });
+      if (lerReais(i.preco) == null) f.push({ id: i.id, campo: "preco", msg: "Coloque o preço." });
+    });
+    if (!f.length && totais(o).total === 0) f.push({ campo: "maoDeObra", msg: "Coloque um material com preço ou a mão de obra." });
+    return f;
+  }
+  function validos(o) { return o.itens.filter(function (i) { return !vazio(i); }); }
+
+  function textoCompras(o) {
+    var l = validos(o).filter(function (i) { return String(i.nome || "").trim(); }).map(function (i) {
+      return "- " + (qtd(lerQtd(i.qtd)) || "?") + " " + i.un + " · " + i.nome.trim();
+    });
+    return l.length ? "Lista de material\n" + l.join("\n") : "";
+  }
+  function textoWhats(o) {
+    var t = totais(o), l = [];
+    l.push("Olá" + (o.cliente.trim() ? ", " + o.cliente.trim() : "") + "! Segue o orçamento" + (o.servico.trim() ? " de " + o.servico.trim().toLowerCase() : "") + ".");
+    l.push("");
+    if (o.detalhar) validos(o).forEach(function (i) { l.push("- " + qtd(lerQtd(i.qtd)) + " " + i.un + " · " + i.nome.trim() + ": " + reais(subtotal(i))); });
+    if (t.material) l.push((o.detalhar ? "Soma do material: " : "Material: ") + reais(t.material));
+    if (t.maoDeObra) l.push("Mão de obra: " + reais(t.maoDeObra));
+    l.push("*Total: " + reais(t.total) + "*");
+    var e = entrada(o); if (e) l.push("Entrada: " + reais(e), "No fim do serviço: " + reais(t.total - e));
+    if (o.obs.trim()) l.push("", o.obs.trim());
+    if (o.empresa.trim()) l.push("", o.empresa.trim());
+    return l.join("\n");
+  }
+  var api = { lerReais: lerReais, lerQtd: lerQtd, reais: reais, campoReais: campoReais, qtd: qtd, subtotal: subtotal, totais: totais, sobra: sobra, entrada: entrada, pendencias: pendencias, validos: validos, textoCompras: textoCompras, textoWhats: textoWhats };
+  if (typeof module !== "undefined") module.exports = api; else raiz.DS_CONTA = api;
+})(this);

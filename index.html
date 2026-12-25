@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="robots" content="noindex">
+<title>Dono do Serviço: o app de quem faz, organiza e cresce</title>
+<meta name="description" content="Orçamento, cliente, agenda e recebimento no celular, para quem vive de prestar serviço. Experimente sem cadastro.">
+<meta name="theme-color" content="#050B1E">
+<link rel="icon" href="marca/app-192.png"><link rel="manifest" href="manifest.webmanifest">
+<link rel="preload" href="fontes/Montserrat-800-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/base.css"><link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+<a class="pular" href="#inicio">Pular para o conteúdo</a>
+<header class="topo"><a class="marca" href="#inicio"><img class="logo" src="marca/logo-128.webp" width="50" height="50" alt=""><b>Dono do Serviço</b></a>
+<nav aria-label="Principal"><a href="#caminho">Como funciona</a><a href="#telas">Ver o app</a><a href="#duvidas">Dúvidas</a></nav><a class="bt mini" href="app/">Experimentar</a></header>
+
+<main id="inicio">
+<section class="abre">
+  <div class="fala"><h1><span>Você cuida do serviço.</span> <span>A gente te ajuda a organizar o resto.</span></h1>
+  <p>Orçamento, cliente, agenda e dinheiro a receber no mesmo lugar. No seu celular, do jeito que você fala.</p>
+  <a class="bt" href="app/">Experimentar o app</a><p class="junto">Sem cadastro e sem cartão. Versão de teste.</p>
+  <button type="button" class="mover" id="mover" hidden>Ligar o movimento</button></div>
+  <div class="palco">
+    <svg class="neon" viewBox="0 0 700 700" aria-hidden="true" data-arte><defs><linearGradient id="nl" x1="0" y1="0" x2=".25" y2="1"><stop stop-color="#fff"/><stop offset=".4" stop-color="#FFE2B8"/><stop offset=".72" stop-color="#FF7A00"/><stop offset="1" stop-color="#FFC21F"/></linearGradient><filter id="nb" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="24"/></filter></defs>
+      <path class="halo" pathLength="1" d="M22 662C80 582 170 566 300 566H400C560 566 660 460 660 322C660 180 560 84 420 84H150"/><path class="tubo" pathLength="1" d="M22 662C80 582 170 566 300 566H400C560 566 660 460 660 322C660 180 560 84 420 84H150"/></svg>
+    <div class="fone"><img src="imagens/tela-inicio.webp" width="640" height="1313" alt="Tela de início do aplicativo com o botão Novo orçamento, o compromisso de hoje e quanto falta receber. Dados fictícios." fetchpriority="high"></div>
+    <ul class="soltos"><li class="s1"><i data-i="orcamentos"></i><span>Orçamento aprovado<b>R$ 222,00</b></span></li><li class="s2"><i data-i="agenda"></i><span>Serviço agendado<b>Quinta, 15h30</b></span></li><li class="s3"><i data-i="financeiro"></i><span>Pagamento recebido<b>R$ 441,30</b></span></li><li class="s4"><i data-i="compras"></i><span>Lista de material<b>3 itens</b></span></li></ul>
+    <p class="aviso-ex">Exemplos ilustrativos, com valores fictícios.</p>
+  </div>
+  <ul class="oficios" aria-label="Para quem é"><li><i data-i="eletrica"></i>Elétrica</li><li><i data-i="hidraulica"></i>Hidráulica</li><li><i data-i="pintura"></i>Pintura</li><li><i data-i="clima"></i>Ar-condicionado</li><li><i data-i="limpeza"></i>Limpeza</li><li><i data-i="montagem"></i>Montagem</li><li><i data-i="outro"></i>E o seu serviço</li></ul>
+</section>
+
+<section class="dia" aria-labelledby="t-dia"><div class="dentro"><h2 id="t-dia">Seu dia começa antes da primeira visita.</h2>
+  <ol><li><time>6h40</time><p>Carrega a ferramenta e procura o endereço no meio das conversas.</p></li><li><time>9h</time><p>Mede, explica e promete mandar o preço até a noite.</p></li><li><time>12h30</time><p>Responde três clientes com o almoço esfriando.</p></li><li><time>18h</time><p>Para na loja e tenta lembrar quantos metros eram.</p></li><li><time>21h30</time><p>Senta na cozinha para fazer o orçamento da manhã.</p></li></ol>
+  <p class="fecho">O serviço você domina. O que cansa é o resto.</p></div></section>
+
+<section class="escapa" aria-labelledby="t-escapa"><div class="dentro"><h2 id="t-escapa">É nessas horas que o dinheiro escapa.</h2>
+  <dl><div><dt>“Depois eu te mando o preço.”</dt><dd>A noite chega, o cansaço ganha e o cliente chama outro.</dd></div><div><dt>“Quantas tomadas eram mesmo?”</dt><dd>A medida está num papel, numa foto ou numa conversa lá em cima.</dd></div><div><dt>“Mandei a lista com o meu preço junto.”</dt><dd>A loja não precisa saber quanto você cobra.</dd></div><div><dt>“Esse já pagou tudo?”</dt><dd>Teve entrada, teve uma parte, e a conta ficou só na cabeça.</dd></div><div><dt>“Trabalhei o mês inteiro. Sobrou quanto?”</dt><dd>Material e mão de obra viraram um valor só.</dd></div></dl></div></section>
+
+<section class="caminho" id="caminho" aria-labelledby="t-cam"><div class="dentro"><h2 id="t-cam">Você escreve uma vez. O resto anda junto.</h2>
+  <p class="sub">O orçamento vira serviço, o serviço entra na agenda e o pagamento fica anotado no mesmo lugar.</p>
+  <ol><li><i data-i="lugar"></i><b>Visita</b><span>Marca o dia e o que vai ver.</span></li><li><i data-i="orcamentos"></i><b>Orçamento</b><span>Material, mão de obra e total na hora.</span></li><li><i data-i="whats"></i><b>Mandou</b><span>PDF ou mensagem, que você lê antes.</span></li><li><i data-i="agenda"></i><b>Marcou</b><span>O cliente aceitou, vai para a agenda.</span></li><li><i data-i="financeiro"></i><b>Recebeu</b><span>Entrada, resto e quem ainda deve.</span></li></ol></div></section>
+
+<section class="telas" id="telas" aria-labelledby="t-telas"><div class="dentro"><div class="txt-t"><h2 id="t-telas">Olha ele por dentro.</h2><p class="sub">Telas de verdade do aplicativo, com dados fictícios.</p>
+  <div class="trocas" role="tablist" aria-label="Telas do aplicativo"></div></div><div class="fone" id="vitrine" role="tabpanel" aria-live="polite"><img src="imagens/tela-orcamento.webp" width="640" height="1313" loading="lazy" alt=""></div></div></section>
+
+<section class="papeis" aria-labelledby="t-papeis"><div class="dentro"><h2 id="t-papeis">Cada um vê só o que precisa.</h2>
+  <div class="tres"><article class="p1"><h3>O cliente vê o valor</h3><div class="folha"><b>Orçamento: Trocar tomadas</b><p><span>4 un · Tomada</span><span>R$ 72,00</span></p><p><span>Mão de obra</span><span>R$ 150,00</span></p><p class="t"><span>Total</span><span>R$ 222,00</span></p></div></article>
+  <article class="p2"><h3>A loja vê a lista</h3><p class="g">4 un <span>Tomada</span></p><p>Sem preço e sem a sua mão de obra.</p></article>
+  <article class="p3"><h3>Você vê o que sobra</h3><p class="g">R$ 150,00 <span>do seu trabalho</span></p><p class="g">R$ 30,00 <span>do material</span></p><p>Só na sua tela.</p></article></div>
+  <ul class="ganhos"><li><b>Saiu para atender? Continua lá.</b>O aplicativo guarda a cada toque.</li><li><b>Sem sinal na obra?</b>Depois de aberto uma vez, ele funciona sem internet.</li><li><b>Letra pequena cansa?</b>Tem letra maior e fundo escuro.</li></ul></div></section>
+
+<section class="prova" id="conta" aria-labelledby="t-conta"><div class="dentro"><div><h2 id="t-conta">Faça uma conta agora.</h2><p class="sub">Escolha o serviço e mexa nos números. Preços fictícios.</p><div class="oficio-b" id="oficio" role="group" aria-label="Escolher o serviço"></div></div>
+  <div class="caixa borda-luz"><p class="nome" id="c-nome"></p>
+    <div class="reg"><span id="r-q"></span><div><button type="button" id="q-" aria-label="Diminuir quantidade"></button><output id="q" aria-labelledby="r-q"></output><button type="button" id="q+" aria-label="Aumentar quantidade"></button></div></div>
+    <div class="reg"><span id="r-m">Seu trabalho</span><div><button type="button" id="m-" aria-label="Diminuir mão de obra"></button><output id="m" aria-labelledby="r-m"></output><button type="button" id="m+" aria-label="Aumentar mão de obra"></button></div></div>
+    <p class="outros" id="c-outros"></p>
+    <div class="tot"><span>Total para o cliente</span><output id="tt" aria-live="polite"></output><svg viewBox="0 0 120 70" aria-hidden="true" data-arte><path class="b" pathLength="1" d="M8 58C20 40 34 34 48 48L58 58L110 10"/><path class="c" pathLength="1" d="M8 58C20 40 34 34 48 48L58 58L110 10"/></svg></div>
+    <a class="bt" id="levar" href="app/">Continuar este no aplicativo</a></div></div></section>
+
+<section class="hoje" id="duvidas" aria-labelledby="t-hoje"><div class="dentro"><h2 id="t-hoje">O que já funciona e o que vem depois.</h2>
+  <div class="duas"><div><h3><i data-i="visto"></i>Pode usar hoje</h3><ul><li>Orçamento com PDF e mensagem para o WhatsApp</li><li>Lista de compras separada</li><li>Clientes e histórico</li><li>Agenda de visitas e serviços</li><li>Anotar pagamento e ver quem deve</li></ul></div><div class="vem"><h3><i data-i="relogio"></i>Ainda não existe</h3><ul><li>Conta com senha e uso em dois aparelhos</li><li>Emitir nota fiscal</li><li>Cobrar por Pix ou cartão pelo aplicativo</li><li>Cliente aprovar pela internet</li><li>Equipe com vários funcionários</li></ul></div></div>
+  <div class="perg"><details><summary>Preciso entender de tecnologia?</summary><p>Não. É uma pergunta por tela, com botão grande. Se errar, tem o botão Desfazer.</p></details><details><summary>Quanto custa?</summary><p>Esta versão de teste é grátis. O preço da versão final ainda não foi definido.</p></details><details><summary>Quem vê os meus clientes e valores?</summary><p>Só você. Nesta versão tudo fica guardado no seu aparelho e nada vai para a internet. Por isso, baixe uma cópia de segurança no Perfil de vez em quando.</p></details><details><summary>O aplicativo manda mensagem sozinho?</summary><p>Não. Ele abre o WhatsApp com o texto pronto. Você confere, escolhe o contato e aperta enviar.</p></details><details><summary>Não sou eletricista. Serve para mim?</summary><p>Serve para quem cobra por serviço, com ou sem material. Já tem modelos de hidráulica, pintura, ar-condicionado, limpeza e montagem, e você pode criar os seus.</p></details></div></div></section>
+
+<section class="fim" id="fim" aria-labelledby="t-fim"><img class="logo" src="marca/logo-512.webp" width="210" height="210" loading="lazy" alt=""><h2 id="t-fim">O app de quem faz, organiza e cresce.</h2><p>Monte o primeiro orçamento agora, do jeito que você faria para um cliente.</p><a class="bt" href="app/">Experimentar o app</a></section>
+</main>
+<footer><p><b>Dono do Serviço</b><br>Feito em Minas Gerais para quem presta serviço no Brasil.</p><p>Versão de teste. <a href="identidade.html">A nossa marca</a></p></footer>
+<div class="fixo" id="fixo"><a class="bt" href="app/">Experimentar o app</a></div>
+<script src="js/icones.js"></script><script src="js/catalogo.js"></script><script src="js/orcamento.js"></script><script src="js/site.js"></script>
+</body></html>

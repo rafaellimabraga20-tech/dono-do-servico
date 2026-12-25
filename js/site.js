@@ -1,0 +1,24 @@
+(function () {
+  "use strict"; var I = window.DS_ICONE, C = window.DS_CONTA, CAT = window.DS_CATALOGO, $ = function (i) { return document.getElementById(i); }, raiz = document.documentElement;
+  document.querySelectorAll("[data-i]").forEach(function (e) { e.innerHTML = I.svg(e.dataset.i); });
+  /* movimento: quem desligou no aparelho pode ligar só aqui */
+  var calmo = matchMedia("(prefers-reduced-motion: reduce)").matches, quer = false; try { quer = localStorage.getItem("dds.movimento") === "1"; } catch (e) {}
+  function mov() { raiz.classList.toggle("quer-movimento", quer); $("mover").textContent = quer ? "Desligar o movimento" : "Ligar o movimento"; }
+  if (calmo) { $("mover").hidden = false; mov(); $("mover").onclick = function () { quer = !quer; try { localStorage.setItem("dds.movimento", quer ? "1" : "0"); } catch (e) {} mov(); }; }
+  /* telas */
+  var T = [["orcamento", "orcamentos", "Orçamento", "Valor, andamento e o próximo passo em um botão."], ["compras", "compras", "Lista de compras", "Marca o que já comprou e manda para a loja."], ["agenda", "agenda", "Agenda", "Visitas e serviços de cada dia."], ["financeiro", "financeiro", "Financeiro", "O que entrou no mês e quem falta pagar."]], tl = document.querySelector(".trocas"), im = $("vitrine").querySelector("img");
+  function mostra(n, foco) { [].forEach.call(tl.children, function (b, i) { b.setAttribute("aria-selected", i === n); b.tabIndex = i === n ? 0 : -1; if (i === n && foco) b.focus(); }); im.src = "imagens/tela-" + T[n][0] + ".webp"; im.alt = "Tela " + T[n][2] + ": " + T[n][3]; }
+  T.forEach(function (t, i) { var b = document.createElement("button"); b.type = "button"; b.setAttribute("role", "tab"); b.setAttribute("aria-controls", "vitrine"); b.innerHTML = I.svg(t[1]) + "<span><b>" + t[2] + "</b>" + t[3] + "</span>"; b.onclick = function () { mostra(i); }; b.onkeydown = function (e) { var d = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key]; if (d) { e.preventDefault(); mostra((i + d + T.length) % T.length, true); } }; tl.appendChild(b); }); mostra(0);
+  /* conta */
+  var of = Object.keys(CAT).filter(function (k) { return CAT[k].servicos.length; }), o;
+  $("q-").innerHTML = $("m-").innerHTML = I.svg("menos"); $("q+").innerHTML = $("m+").innerHTML = I.svg("mais");
+  function escolhe(k) { var s = CAT[k].servicos[0]; o = { servico: s.nome, maoDeObra: C.campoReais(s.maoDeObra), obs: "", detalhar: true, itens: s.itens.map(function (i, n) { return { id: "s" + n, nome: i.nome, qtd: i.qtd, un: i.un, preco: C.campoReais(i.preco) }; }) }; [].forEach.call($("oficio").children, function (b) { b.setAttribute("aria-pressed", b.dataset.k === k); }); pinta(); }
+  function pinta() { var i = o.itens[0], t = C.totais(o), r = o.itens.slice(1); $("c-nome").textContent = o.servico; $("r-q").textContent = i.nome + ", " + C.reais(C.lerReais(i.preco)) + " cada"; $("q").textContent = i.qtd; $("m").textContent = C.reais(C.lerReais(o.maoDeObra)); $("c-outros").textContent = r.length ? "Mais " + r.map(function (x) { return x.qtd + " " + x.un + " de " + x.nome.toLowerCase(); }).join(" e ") + ": " + C.reais(r.reduce(function (s, x) { return s + C.subtotal(x); }, 0)) : ""; $("tt").textContent = C.reais(t.total); var v = document.querySelector(".tot svg"); v.classList.remove("anda"); void v.getBoundingClientRect(); v.classList.add("anda"); }
+  function q(d) { var n = Math.min(99, Math.max(1, C.lerQtd(o.itens[0].qtd) / 1000 + d)); o.itens[0].qtd = String(n); pinta(); } function m(d) { o.maoDeObra = C.campoReais(Math.max(0, C.lerReais(o.maoDeObra) + d)); pinta(); }
+  $("q-").onclick = function () { q(-1); }; $("q+").onclick = function () { q(1); }; $("m-").onclick = function () { m(-1000); }; $("m+").onclick = function () { m(1000); };
+  of.forEach(function (k) { var b = document.createElement("button"); b.type = "button"; b.dataset.k = k; b.innerHTML = I.svg(k) + "<span>" + CAT[k].nome + "</span>"; b.onclick = function () { escolhe(k); }; $("oficio").appendChild(b); }); escolhe("eletrica");
+  $("levar").onclick = function () { try { localStorage.setItem("dds.simulado", JSON.stringify(o)); } catch (e) {} };
+  /* botão fixo no celular: some quando já existe outro botão igual na tela */
+  if ("IntersectionObserver" in window) { var vis = new Set(), ob = new IntersectionObserver(function (l) { l.forEach(function (e) { e.isIntersecting ? vis.add(e.target) : vis.delete(e.target); }); $("fixo").classList.toggle("sobe", !vis.size); }); document.querySelectorAll(".abre .bt,#conta,#fim,footer").forEach(function (e) { ob.observe(e); });
+    var o2 = new IntersectionObserver(function (l) { l.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add("aceso"); o2.unobserve(e.target); } }); }, { threshold: .35 }); document.querySelectorAll(".caminho ol").forEach(function (e) { o2.observe(e); }); }
+})();
