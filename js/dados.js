@@ -25,7 +25,7 @@
     v.orcamentos = x.orcamentos.filter(Boolean).map(function (o) {
       return { id: txt(o.id, 40) || id(), num: Number(o.num) || 0, servico: txt(o.servico, 80), maoDeObra: txt(o.maoDeObra, 13), clienteId: txt(o.clienteId, 40), obs: txt(o.obs, 400), sinal: txt(o.sinal, 13), msg: txt(o.msg, 3000), msgDe: txt(o.msgDe, 3000), detalhar: o.detalhar !== false, status: st.indexOf(o.status) < 0 ? "rascunho" : o.status,
         criado: data(o.criado) || dia(), data: data(o.data), hora: /^\d\d:\d\d$/.test(o.hora) ? o.hora : "", feito: data(o.feito), enviado: data(o.enviado), lembrado: data(o.lembrado), nota: nota(o.nota), gastos: (Array.isArray(o.gastos) ? o.gastos : []).filter(Boolean).map(function (g) { return { id: txt(g.id, 40) || id(), nome: txt(g.nome, 40), valor: Math.max(0, Math.round(Number(g.valor)) || 0) }; }), comprados: (Array.isArray(o.comprados) ? o.comprados : []).map(String),
-        itens: (Array.isArray(o.itens) ? o.itens : []).map(function (i) { return { id: txt(i.id, 40) || id(), nome: txt(i.nome, 60), qtd: txt(i.qtd, 8), un: txt(i.un, 10) || "un", preco: txt(i.preco, 12), custo: txt(i.custo, 12) }; }),
+        itens: (Array.isArray(o.itens) ? o.itens : []).map(function (i) { return { id: txt(i.id, 40) || id(), nome: txt(i.nome, 60), qtd: txt(i.qtd, 8), un: txt(i.un, 10) || "un", preco: txt(i.preco, 12), custo: txt(i.custo, 12), quem: i.quem === "cliente" ? "cliente" : "" }; }),
         pagamentos: (Array.isArray(o.pagamentos) ? o.pagamentos : []).map(function (g) { return { id: txt(g.id, 40) || id(), valor: Math.max(0, Math.round(Number(g.valor)) || 0), data: data(g.data) || dia(), como: txt(g.como, 20) }; }) };
     });
     v.visitas = (Array.isArray(x.visitas) ? x.visitas : []).filter(function (a) { return a && data(a.data); }).map(function (a) { return { id: txt(a.id, 40) || id(), titulo: txt(a.titulo, 80), clienteId: txt(a.clienteId, 40), data: a.data, hora: /^\d\d:\d\d$/.test(a.hora) ? a.hora : "" }; });
@@ -36,7 +36,7 @@
   function guardar(d) { try { localStorage.setItem(CHAVE, JSON.stringify(d)); return true; } catch (e) { return false; } }
   function novo(d, s) {
     return { id: id(), num: d.prox++, servico: s ? s.nome : "", maoDeObra: s ? C.campoReais(s.maoDeObra) : "", clienteId: "", obs: d.perfil ? d.perfil.recado : "", sinal: "", msg: "", msgDe: "", detalhar: true, status: "rascunho", criado: dia(), data: "", hora: "", feito: "", enviado: "", lembrado: "", nota: nota(), gastos: [], comprados: [], pagamentos: [],
-      itens: s ? s.itens.map(function (i) { return { id: id(), nome: i.nome, qtd: i.qtd, un: i.un, preco: C.campoReais(i.preco), custo: "" }; }) : [] };
+      itens: s ? s.itens.map(function (i) { return { id: id(), nome: i.nome, qtd: i.qtd, un: i.un, preco: C.campoReais(i.preco), custo: "", quem: "" }; }) : [] };
   }
   function repetir(d, o) { var n = JSON.parse(JSON.stringify(o)); n.id = id(); n.num = d.prox++; n.status = "rascunho"; n.criado = dia(); n.data = n.hora = n.feito = n.enviado = n.lembrado = ""; n.nota = nota(); n.gastos = []; n.pagamentos = []; n.comprados = []; n.msg = n.msgDe = ""; n.itens.forEach(function (i) { i.id = id(); }); return n; }
   function semNada(o) { return !o.servico.trim() && !C.validos(o).length && !C.lerReais(o.maoDeObra); }
