@@ -38,6 +38,16 @@
   function sobra(o) {
     return o.itens.reduce(function (s, i) { var c = lerReais(i.custo); return c == null || lerReais(i.preco) == null ? s : { tem: true, valor: s.valor + subtotal(i) - Math.round((lerQtd(i.qtd) || 0) * c / 1000) }; }, { tem: false, valor: 0 });
   }
+  // O que fica com o dono: mão de obra, mais a sobra do material, menos os gastos do serviço.
+  // Material sem custo anotado conta como se tivesse custado o preço cobrado, para nunca prometer lucro a mais.
+  function bolso(o) {
+    var g = (o.gastos || []).reduce(function (s, x) { return s + x.valor; }, 0);
+    return { gastos: g, semCusto: validos(o).filter(function (i) { return lerReais(i.custo) == null; }).length, valor: totais(o).maoDeObra + sobra(o).valor - g };
+  }
+  function ola(o) { return "Oi" + (o.cliente.trim() ? ", " + o.cliente.trim() : "") + "! Tudo bem?"; }
+  function doServico(o) { return o.servico.trim() ? " de " + o.servico.trim().toLowerCase() : ""; }
+  function textoLembrar(o) { return ola(o) + "\n\nConseguiu ver o orçamento" + doServico(o) + "? Ficou em " + reais(totais(o).total) + ".\n\nSe tiver dúvida ou quiser mudar alguma coisa, me fale por aqui." + (o.empresa.trim() ? "\n\n" + o.empresa.trim() : ""); }
+  function textoCobrar(o, falta, pix) { var t = totais(o).total; return ola(o) + "\n\nPassando para combinar o pagamento do serviço" + doServico(o) + ". Falta " + reais(falta) + (falta < t ? " do total de " + reais(t) : "") + "." + (String(pix || "").trim() ? "\n\nMinha chave Pix: " + pix.trim() : "") + "\n\nSe já pagou, me avise para eu anotar. Obrigado!" + (o.empresa.trim() ? "\n\n" + o.empresa.trim() : ""); }
   function entrada(o) { return Math.min(lerReais(o.sinal) || 0, totais(o).total); }
   function vazio(item) { return !String(item.nome || "").trim() && lerReais(item.preco) == null; }
   function totais(o) {
@@ -78,6 +88,6 @@
     if (o.empresa.trim()) l.push("", o.empresa.trim());
     return l.join("\n");
   }
-  var api = { lerReais: lerReais, lerQtd: lerQtd, reais: reais, campoReais: campoReais, qtd: qtd, subtotal: subtotal, totais: totais, sobra: sobra, entrada: entrada, pendencias: pendencias, validos: validos, textoCompras: textoCompras, textoWhats: textoWhats };
+  var api = { lerReais: lerReais, lerQtd: lerQtd, reais: reais, campoReais: campoReais, qtd: qtd, subtotal: subtotal, totais: totais, sobra: sobra, bolso: bolso, textoLembrar: textoLembrar, textoCobrar: textoCobrar, entrada: entrada, pendencias: pendencias, validos: validos, textoCompras: textoCompras, textoWhats: textoWhats };
   if (typeof module !== "undefined") module.exports = api; else raiz.DS_CONTA = api;
 })(this);

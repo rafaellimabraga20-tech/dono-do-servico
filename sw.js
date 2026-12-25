@@ -1,5 +1,5 @@
 /* Faz o aplicativo abrir sem internet. Mudou algum arquivo: aumente a versão. */
-var V = "dds-2", ARQ = ["app/", "app/app.css", "app/app.js", "app/teste.js", "css/base.css", "js/icones.js", "js/catalogo.js", "js/orcamento.js", "js/dados.js", "js/pdf.js", "manifest.webmanifest", "marca/app-192.png", "marca/logo-128.webp", "fontes/Montserrat-800-latin.woff2", "fontes/Figtree.woff"];
+var V = "dds-3", ARQ = ["app/", "app/app.css", "app/app.js", "app/teste.js", "css/base.css", "js/icones.js", "js/catalogo.js", "js/orcamento.js", "js/dados.js", "js/pdf.js", "manifest.webmanifest", "marca/app-192.png", "marca/logo-128.webp", "fontes/Montserrat-800-latin.woff2", "fontes/Figtree.woff"];
 self.addEventListener("install", function (e) { e.waitUntil(caches.open(V).then(function (c) { return c.addAll(ARQ.map(function (u) { return new Request(u, { cache: "reload" }); })); }).then(function () { return self.skipWaiting(); })); });
 self.addEventListener("activate", function (e) { e.waitUntil(caches.keys().then(function (k) { return Promise.all(k.filter(function (n) { return n.indexOf("dds-") === 0 && n !== V; }).map(function (n) { return caches.delete(n); })); }).then(function () { return self.clients.claim(); })); });
 self.addEventListener("fetch", function (e) {

@@ -18,9 +18,9 @@
     if (d.empresa) bloco(d.empresa, 13, true, CINZA); if (d.contato) bloco(d.contato, 11, false, CINZA);
     y -= 12; bloco(d.titulo, 22, true); bloco(d.sub, 11.5, false, CINZA); y -= 8;
     d.linhas.forEach(function (l) { var q = quebrar(l[0], 12, W - 2 * M - 110); cabe(q.length * 16 + 14); y -= 4; risco(.7, [195, 205, 221]); y -= 18; q.forEach(function (t, i) { escrever(t, M, 12); if (!i && l[1]) escrever(l[1], W - M, 12, false, null, true); y -= 16; }); });
-    cabe(60); y -= 2; risco(2.5, OURO); y -= 28; escrever("Total", M, 18, true); escrever(d.total, W - M, 20, true, null, true); y -= 34;
+    cabe(60); y -= 2; risco(2.5, OURO); y -= 28; escrever(d.rotulo || "Total", M, 18, true); escrever(d.total, W - M, 20, true, null, true); y -= 34;
     (d.depois || []).forEach(function (l) { cabe(20); escrever(l[0], M, 12); escrever(l[1], W - M, 12, true, null, true); y -= 20; });
-    if (d.recado) { y -= 6; bloco(d.recado, 12); } y -= 10; bloco("Este orçamento não é nota fiscal.", 9.5, false, CINZA);
+    if (d.recado) { y -= 6; bloco(d.recado, 12); } y -= 10; bloco(d.rodape || "Este orçamento não é nota fiscal.", 9.5, false, CINZA);
     var obj = ["<< /Type /Catalog /Pages 2 0 R >>", "<< /Type /Pages /Kids [" + pags.map(function (_, i) { return 5 + i * 2 + " 0 R"; }).join(" ") + "] /Count " + pags.length + " >>", "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>", "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>"];
     pags.forEach(function (p, i) { var c = p.join("\n"); obj.push("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 " + W + " " + H + "] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents " + (6 + i * 2) + " 0 R >>", "<< /Length " + c.length + " >>\nstream\n" + c + "\nendstream"); });
     var out = "%PDF-1.4\n", pos = []; obj.forEach(function (o, i) { pos.push(out.length); out += i + 1 + " 0 obj\n" + o + "\nendobj\n"; });

@@ -24,6 +24,7 @@
     clima: '<path d="M3 5h18v7H3zM6.5 9h11"/><path class="a" d="M7 15.5c0 2-1.5 2-1.5 4M12 15.5v4.5M17 15.5c0 2 1.5 2 1.5 4"/>',
     limpeza: '<path d="M8 10h7l1.5 11h-10zM9.5 10V6h4V10M13.5 6h3"/><path class="a" d="M19.5 3.5v0M20.5 7v0M19.5 10.5v0M10 15h4"/>',
     montagem: '<path d="M4 4h16v16H4zM12 4v16"/><path class="a" d="M9.5 11v2.5M14.5 11v2.5"/>',
+    nota: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path class="a" d="M9 8h6M9 12h6"/>', bolso: '<path d="M3 7.5h16V20H3zM3 7.5L15 4v3.5"/><path class="a" d="M14 13.8h7"/>', sino: '<path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path class="a" d="M10 21h4"/>',
     outro: '<path d="M3 9h18v11H3zM9 9V5h6v4"/><path class="a" d="M3 14h18M12 12.5v3"/>'
   };
   var api = { nomes: Object.keys(p), svg: function (n, c) { return '<svg class="ic' + (c ? " " + c : "") + '" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + (p[n] || p.outro) + "</svg>"; } };
