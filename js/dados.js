@@ -5,7 +5,7 @@
   function id() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
   function dois(n) { return String(n).padStart(2, "0"); }
   function dia(d, mais) { d = d ? new Date(d) : new Date(); if (mais) d.setDate(d.getDate() + mais); return d.getFullYear() + "-" + dois(d.getMonth() + 1) + "-" + dois(d.getDate()); }
-  function vazio() { return { versao: 1, exemplo: false, prox: 1, perfil: { nome: "", empresa: "", fone: "", profissao: "", letra: false, recado: "", tema: "claro", pix: "", regime: "", codigo: "" }, clientes: [], orcamentos: [], visitas: [] }; }
+  function vazio() { return { versao: 1, exemplo: false, prox: 1, perfil: { nome: "", empresa: "", fone: "", profissao: "", letra: false, recado: "", tema: "claro", pix: "", regime: "", codigo: "", contador: "", guia: [] }, clientes: [], orcamentos: [], visitas: [] }; }
   function txt(v, n) { return String(v == null ? "" : v).slice(0, n || 200); }
   function data(v) { return /^\d{4}-\d\d-\d\d$/.test(v) ? v : ""; }
   function nota(n) { n = n || {}; return { st: ["feita", "nao"].indexOf(n.st) < 0 ? "" : n.st, num: txt(n.num, 30), para: ["pessoa", "empresa"].indexOf(n.para) < 0 ? "" : n.para }; }
@@ -19,8 +19,8 @@
   function limpar(x) {
     if (!x || typeof x !== "object" || !Array.isArray(x.orcamentos) || !Array.isArray(x.clientes)) return null;
     var v = vazio(), p = x.perfil || {}; v.exemplo = !!x.exemplo;
-    v.perfil = { nome: txt(p.nome, 60), empresa: txt(p.empresa, 60), fone: txt(p.fone, 20), profissao: txt(p.profissao, 20), letra: !!p.letra, recado: txt(p.recado, 400), tema: p.tema === "escuro" ? "escuro" : "claro", pix: txt(p.pix, 80), regime: ["mei", "outra", "sem"].indexOf(p.regime) < 0 ? "" : p.regime, codigo: txt(p.codigo, 40) };
-    v.clientes = x.clientes.filter(Boolean).map(function (c) { return { id: txt(c.id, 40) || id(), nome: txt(c.nome, 60), fone: txt(c.fone, 20), endereco: txt(c.endereco, 160), doc: txt(c.doc, 20), obs: txt(c.obs, 400) }; });
+    v.perfil = { nome: txt(p.nome, 60), empresa: txt(p.empresa, 60), fone: txt(p.fone, 20), profissao: txt(p.profissao, 20), letra: !!p.letra, recado: txt(p.recado, 400), tema: p.tema === "escuro" ? "escuro" : "claro", pix: txt(p.pix, 80), regime: ["mei", "outra", "sem"].indexOf(p.regime) < 0 ? "" : p.regime, codigo: txt(p.codigo, 40), contador: txt(p.contador, 20), guia: (Array.isArray(p.guia) ? p.guia : []).filter(function (n) { return n >= 0 && n < 4; }).map(Number) };
+    v.clientes = x.clientes.filter(Boolean).map(function (c) { return { id: txt(c.id, 40) || id(), nome: txt(c.nome, 60), fone: txt(c.fone, 20), endereco: txt(c.endereco, 160), doc: txt(c.doc, 20), nomeNota: txt(c.nomeNota, 100), endNota: txt(c.endNota, 160), email: txt(c.email, 80), obs: txt(c.obs, 400) }; });
     var st = ["rascunho", "enviado", "aceito", "recusado"];
     v.orcamentos = x.orcamentos.filter(Boolean).map(function (o) {
       return { id: txt(o.id, 40) || id(), num: Number(o.num) || 0, servico: txt(o.servico, 80), maoDeObra: txt(o.maoDeObra, 13), clienteId: txt(o.clienteId, 40), obs: txt(o.obs, 400), sinal: txt(o.sinal, 13), msg: txt(o.msg, 3000), msgDe: txt(o.msgDe, 3000), detalhar: o.detalhar !== false, status: st.indexOf(o.status) < 0 ? "rascunho" : o.status,
@@ -57,6 +57,15 @@
     d.orcamentos.forEach(function (o) { o.pagamentos.forEach(function (p) { if (p.data.slice(0, 7) === m) { r.recebido += p.valor; r.pagos.push({ o: o, p: p }); } }); if (o.status === "aceito" && falta(o)) { r.falta += falta(o); r.devem.push(o); } });
     r.pagos.sort(function (a, b) { return a.p.data < b.p.data ? 1 : -1; }); return r;
   }
+  // A resposta do cliente vai e volta como mensagem comum: dá para ler, conferir e colar.
+  function textoDados(x) { function l(s) { return String(s || "").replace(/\s+/g, " ").trim(); } return ["Dados para a nota fiscal", (x.tipo === "empresa" ? "CNPJ: " : "CPF: ") + x.doc, "Nome: " + l(x.nome), "Endereço: " + l(x.endereco)].concat(l(x.email) ? "E-mail: " + l(x.email) : [], x.num ? "Orçamento número " + x.num : []).join("\n"); }
+  function lerDados(t) {
+    t = String(t || "").slice(0, 3000); var r = { doc: null, nome: "", endereco: "", email: "" };
+    function pega(re) { var m = t.match(re); return m ? m[1].replace(/[*_]/g, "").trim() : ""; }
+    (t.toUpperCase().match(/[0-9A-Z]{2}\.?[0-9A-Z]{3}\.?[0-9A-Z]{3}\/?[0-9A-Z]{4}-?\d{2}|\d{3}\.?\d{3}\.?\d{3}-?\d{2}/g) || []).some(function (d) { return (r.doc = doc(d)); });
+    r.nome = txt(pega(/(?:^|\n)[*\s]*(?:nome(?: completo| da empresa)?|raz[aã]o social)[*\s]*:[ \t]*(.+)/i), 100); r.endereco = txt(pega(/(?:^|\n)[*\s]*endere[cç]o[*\s]*:[ \t]*(.+)/i), 160); r.email = txt(pega(/([^\s:<>*]+@[^\s<>*]+\.[a-z]{2,})/i), 80);
+    return r.doc || r.nome ? r : null;
+  }
   // As quatro dores do início, já contadas.
   function dores(d) {
     function so(f) { return d.orcamentos.filter(f).sort(function (a, b) { return b.num - a.num; }); }
@@ -64,7 +73,7 @@
   }
   function exemplo(cat) {
     var d = vazio(); d.exemplo = true; d.perfil.nome = "Carlos"; d.perfil.empresa = "Carlos Serviços"; d.perfil.profissao = "eletrica";
-    d.clientes = [["Marta Exemplo", "Rua das Flores, 120"], ["Seu Antônio Exemplo", "Av. Central, 45"], ["Padaria Exemplo", "Praça da Matriz, 8"]].map(function (c) { return { id: id(), nome: c[0], fone: "", endereco: c[1], doc: "", obs: "" }; });
+    d.clientes = [["Marta Exemplo", "Rua das Flores, 120"], ["Seu Antônio Exemplo", "Av. Central, 45"], ["Padaria Exemplo", "Praça da Matriz, 8"]].map(function (c) { return { id: id(), nome: c[0], fone: "", endereco: c[1], doc: "", nomeNota: "", endNota: "", email: "", obs: "" }; });
     function s(p, k) { return cat[p].servicos.filter(function (x) { return x.id === k; })[0]; }
     function o(sv, cl, mais) { var n = Object.assign(novo(d, sv), { clienteId: d.clientes[cl].id }, mais); d.orcamentos.push(n); return n; }
     var a = o(s("eletrica", "chuveiro"), 1, { status: "aceito", criado: dia(null, -9), data: dia(null, -4), hora: "09:00", feito: dia(null, -4) }); a.pagamentos = [{ id: id(), valor: C.totais(a).total, data: dia(null, -3), como: "Pix" }];
@@ -74,6 +83,6 @@
     d.visitas = [{ id: id(), titulo: "Ver o quadro de luz", clienteId: d.clientes[1].id, data: dia(null, 1), hora: "08:00" }];
     return d;
   }
-  var api = { CHAVE: CHAVE, id: id, dia: dia, vazio: vazio, limpar: limpar, abrir: abrir, guardar: guardar, novo: novo, repetir: repetir, semNada: semNada, recebido: recebido, falta: falta, etapa: etapa, cliente: cliente, igual: igual, visao: visao, fone: fone, mes: mes, doc: doc, dores: dores, exemplo: exemplo };
+  var api = { CHAVE: CHAVE, id: id, dia: dia, vazio: vazio, limpar: limpar, abrir: abrir, guardar: guardar, novo: novo, repetir: repetir, semNada: semNada, recebido: recebido, falta: falta, etapa: etapa, cliente: cliente, igual: igual, visao: visao, fone: fone, mes: mes, doc: doc, textoDados: textoDados, lerDados: lerDados, dores: dores, exemplo: exemplo };
   if (typeof module !== "undefined") module.exports = api; else raiz.DS_DADOS = api;
 })(typeof window !== "undefined" ? window : this);

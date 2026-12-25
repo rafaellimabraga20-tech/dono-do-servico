@@ -64,15 +64,16 @@
     });
   }
 
+  var telas = {};
   /* ---------- as dores: nota, cobrança, lembrete, sobra ---------- */
   function haDias(d) { if (!d) return ""; var p = d.split("-"), h0 = D.dia().split("-"), n = Math.round((Date.UTC(+h0[0], h0[1] - 1, +h0[2]) - Date.UTC(+p[0], p[1] - 1, +p[2])) / 864e5); return n < 1 ? "hoje" : n === 1 ? "ontem" : "há " + n + " dias"; }
   function sinal(v) { return (v < 0 ? "menos " : "") + C.reais(v); }
-  function folhaTexto(titulo, o, texto, dica, feito, extra) {
+  function folhaTexto(titulo, o, texto, dica, feito, extra, destino) {
     folha(titulo, function (fecha) {
-      var c = D.cliente(db, o.clienteId), n = c && D.fone(c.fone), m = campo("Mensagem", { linhas: 9, valor: texto() }, "Leia e mude o que quiser."), z = h("a", { class: "bt", target: "_blank", rel: "noopener noreferrer" }, ic("whats"), "Abrir no WhatsApp");
-      function url() { z.href = "https://wa.me/" + (n ? "55" + n : "") + "?text=" + encodeURIComponent(m.campo.value); } m.campo.addEventListener("input", url); url();
+      var c = D.cliente(db, o.clienteId), n = c && D.fone(c.fone), quem = c && c.nome, ajuda = h("p", { class: "dica" }), m = campo("Mensagem", { linhas: 9, valor: texto() }, "Leia e mude o que quiser."), z = h("a", { class: "bt", target: "_blank", rel: "noopener noreferrer" }, ic("whats"), "Abrir no WhatsApp");
+      function url() { if (destino) { n = destino().fone; quem = destino().nome; } ajuda.textContent = (dica ? dica + " " : "") + (n ? "Vai abrir a conversa com " + quem + "." : "Você escolhe o contato no WhatsApp.") + " Só vai quando você apertar enviar lá."; z.href = "https://wa.me/" + (n ? "55" + n : "") + "?text=" + encodeURIComponent(m.campo.value); } m.campo.addEventListener("input", url); url();
       z.addEventListener("click", function () { setTimeout(function () { fecha(); feito(); }, 300); });
-      return [extra && extra(function () { m.campo.value = texto(); url(); }), m, h("p", { class: "dica" }, dica + (n ? " Vai abrir a conversa com " + c.nome + "." : " Você escolhe o contato no WhatsApp.") + " Só vai quando você apertar enviar lá."), z, bt("Copiar texto", "copiar", function () { copiar(m.campo.value, "Mensagem copiada."); }, "tres")];
+      return [extra && extra(function (soUrl) { if (!soUrl) m.campo.value = texto(); url(); }), m, ajuda, z, bt("Copiar texto", "copiar", function () { copiar(m.campo.value, "Mensagem copiada."); }, "tres")];
     });
   }
   function folhaCobrar(o) {
@@ -95,20 +96,65 @@
     if (r === "outra") return "Sua empresa segue a regra do tipo dela e da cidade. Confirme com o contador antes de fazer a primeira.";
     return para === "empresa" ? "MEI que atende empresa precisa fazer a nota." : "Para pessoa física, a regra do MEI é mais simples e muda em 2027. Se o cliente pedir, faça a nota. Na dúvida, fale com o contador.";
   }
+  var EMISSOR = "https://www.nfse.gov.br/EmissorNacional/";
+  function lojaNota() { return /iPhone|iPad/.test(navigator.userAgent) ? "https://apps.apple.com/br/app/nfse-mobile/id6444701747" : "https://play.google.com/store/apps/details?id=br.gov.nfsemobileemissor"; }
+  function fora(txt, icone, url, cl) { return h("a", { class: "bt " + (cl || ""), target: "_blank", rel: "noopener noreferrer", href: url }, icone && ic(icone), txt); }
+  function linkCliente(o) { return new URL("../cliente/", location.href.split("#")[0]).href.replace(/\?.*$/, "") + "#" + new URLSearchParams({ e: db.perfil.empresa || db.perfil.nome, w: D.fone(db.perfil.fone), n: o.num }); }
+  function dadosNota(o) {
+    var c = D.cliente(db, o.clienteId), x = c && D.doc(c.doc), t = C.totais(o);
+    return [["Dia do serviço", (o.feito || o.data || D.dia()).split("-").reverse().join("/")], [x && x.tipo === "empresa" ? "CNPJ" : "CPF", x ? x.texto : ""], ["Nome do cliente", c ? c.nomeNota || c.nome : ""], ["Endereço", c ? c.endNota || c.endereco : ""], ["E-mail", c ? c.email : ""], ["O que foi feito", (o.servico.trim() || "Serviço") + ". Orçamento número " + o.num + "."], [t.material && t.maoDeObra ? "Total cobrado" : "Valor", C.reais(t.total).slice(3)], ["Só a mão de obra", t.material && t.maoDeObra ? C.reais(t.maoDeObra).slice(3) : ""]].filter(function (l) { return l[1]; });
+  }
+  function folhaPedir(o, volta) {
+    folha("Pedir os dados ao cliente", function (fecha) {
+      var p = db.perfil, n = campo("Seu nome ou da empresa", { maxlength: 60, valor: p.empresa || p.nome }), f = campo("Seu WhatsApp", { type: "tel", inputmode: "tel", maxlength: 20, valor: p.fone }, "A resposta do cliente chega nele."), local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+      return [h("p", { style: "margin-top:10px" }, "O cliente abre o link, preenche CPF ou CNPJ, nome e endereço, e manda de volta para você."), n, f, local && h("p", { class: "cartao regra" }, "Este link só vai abrir no celular do cliente depois que o aplicativo estiver publicado na internet."),
+        bt("Escrever a mensagem", "whats", function () {
+          semErro(n.campo); semErro(f.campo); if (!n.campo.value.trim()) return erro(n.campo, "Escreva o seu nome.").focus(); if (!D.fone(f.campo.value)) return erro(f.campo, "Confira o telefone. Coloque o DDD e o número.").focus();
+          if (p.empresa || !p.nome) p.empresa = n.campo.value.trim(); else p.nome = n.campo.value.trim(); p.fone = f.campo.value.trim(); guardar(); fecha();
+          folhaTexto("Mandar o link", o, function () { return C.textoPedir(D.visao(db, o), linkCliente(o)); }, "", volta);
+        })];
+    });
+  }
+  function folhaColar(o, volta) {
+    folha("Colar a resposta", function (fecha) {
+      var t = campo("Resposta do cliente", { linhas: 7, maxlength: 3000, placeholder: "CPF: ...\nNome: ...\nEndereço: ..." }, "Copie no WhatsApp e cole aqui."); t.campo.addEventListener("input", function () { semErro(t.campo); });
+      return [t, navigator.clipboard && navigator.clipboard.readText && bt("Colar o que copiei", "copiar", function () { navigator.clipboard.readText().then(function (v) { t.campo.value = v; semErro(t.campo); }, function () { t.campo.focus(); avisar("Segure o dedo no campo e toque em Colar."); }); }, "tres"), bt("Usar estes dados", "visto", function () {
+        var r = D.lerDados(t.campo.value); if (!r) return erro(t.campo, "Não achei CPF, CNPJ nem nome. Copie a mensagem inteira.").focus(); if (!r.doc) return erro(t.campo, "O CPF ou CNPJ está faltando ou tem número errado.").focus();
+        fecha(); mudar(function () { var c = D.cliente(db, o.clienteId); if (!c) { c = { id: D.id(), nome: (r.nome || "Cliente").slice(0, 60), fone: "", endereco: r.endereco, obs: "" }; db.clientes.push(c); o.clienteId = c.id; } c.doc = r.doc.texto; c.nomeNota = r.nome || c.nomeNota || ""; c.endNota = r.endereco || c.endNota || ""; c.email = r.email || c.email || ""; o.nota.para = r.doc.tipo; }, "Dados do cliente guardados."); volta();
+      })];
+    });
+  }
+  function folhaContador(o) {
+    folhaTexto("Mandar para o contador", o, function () { return "Olá! Pode fazer esta nota de serviço?\n\n" + dadosNota(o).map(function (l) { return l[0] + ": " + (/valor|total|mão/i.test(l[0]) ? "R$ " : "") + l[1]; }).join("\n") + (db.perfil.empresa || db.perfil.nome ? "\n\n" + (db.perfil.empresa || db.perfil.nome) : ""); }, "A mensagem leva os dados do cliente. Mande só para quem faz as suas notas.", function () { avisar("Quando a nota sair, volte e toque em Já fiz a nota."); }, function (refaz) { var f = campo("WhatsApp do contador", { type: "tel", inputmode: "tel", maxlength: 20, valor: db.perfil.contador }, "Fica guardado."); f.campo.addEventListener("input", function () { db.perfil.contador = f.campo.value.trim(); guardar(); refaz(true); }); return f; }, function () { return { fone: D.fone(db.perfil.contador), nome: "o contador" }; });
+  }
+  telas.guia = function () {
+    var g = db.perfil.guia, pronto = h("p", { class: "cartao regra", role: "status" }), P = [
+      ["Crie o seu acesso", "No site do governo, toque em Fazer primeiro acesso e siga com o seu CNPJ. Também dá para entrar com a conta gov.br.", ["Abrir o site do governo", "ir", EMISSOR]],
+      ["Preencha as Configurações", "Dentro do site, abra Configurações e coloque e-mail e telefone. Em “Valor aproximado dos tributos”, escolha “Não informar nenhum valor estimado” ou os percentuais que o contador passar. Com outra opção, o aplicativo do governo não emite."],
+      ["Salve os serviços que você mais faz", "Toque em Serviços Favoritos e cadastre cada um. Pergunte ao contador qual código usar. O aplicativo só emite o que estiver salvo ali."],
+      ["Baixe o NFS-e Mobile", "É o aplicativo oficial, para MEI. Entre com o acesso que você criou.", ["Baixar o NFS-e Mobile", "baixar", lojaNota()]]];
+    return { titulo: "Preparar uma vez só", volta: "#/notas", corpo: [h("p", { class: "tit" }, "Faça isto uma vez. Depois cada nota fica curta."), h("p", { style: "margin:8px 0 18px" }, "Serve para quem é MEI. Se puder, faça os três primeiros passos num computador."), h("ol", { class: "lista" }, P.map(function (x, i) { var k = h("input", { type: "checkbox", checked: g.indexOf(i) >= 0, onchange: function () { db.perfil.guia = db.perfil.guia.filter(function (n) { return n !== i; }); if (k.checked) db.perfil.guia.push(i); guardar(); fim(); } }); return h("li", { class: "cartao guia" }, h("h2", {}, (i + 1) + ". " + x[0]), h("p", {}, x[1]), x[2] && fora(x[2][0], x[2][1], x[2][2], "tres"), h("label", { class: "chave" }, "Já fiz", k)); })), pronto, h("a", { class: "txt fim", target: "_blank", rel: "noopener noreferrer", href: "https://youtu.be/Z152-eXvOMA" }, "Ver o vídeo oficial")], depois: fim };
+    function fim() { var n = db.perfil.guia.length; pronto.textContent = n > 3 ? "Tudo pronto. Agora é só emitir." : "Você fez " + n + " de 4."; }
+  };
   function folhaNota(o) {
     folha("Nota fiscal", function (fecha) {
       var c = D.cliente(db, o.clienteId), t = C.totais(o), dc = c && D.doc(c.doc), para = o.nota.para || (dc ? dc.tipo : "pessoa"), regra = h("p", { class: "cartao regra", role: "status" }), passos = h("div", {}), num = campo("Número da nota", { maxlength: 30, valor: o.nota.num }, "Se quiser anotar.");
-      function lin(r, v) { return v && h("div", { class: "copia" }, h("span", {}, h("small", {}, r), h("b", {}, v)), h("button", { type: "button", "aria-label": "Copiar " + r.toLowerCase(), onclick: function () { copiar(v, r + ": copiado."); } }, ic("copiar"))); }
+      function volta() { folhaNota(achar(o.id)); }
+      function lin(r, v) { return h("div", { class: "copia" }, h("span", {}, h("small", {}, r), h("b", {}, v)), h("button", { type: "button", "aria-label": "Copiar " + r.toLowerCase(), onclick: function () { copiar(v, r + ": copiado."); } }, ic("copiar"))); }
       function pinta() {
-        regra.textContent = regraNota(para); passos.textContent = ""; if (!db.perfil.regime || db.perfil.regime === "sem") return;
-        var d = campo(para === "empresa" ? "CNPJ do cliente" : "CPF do cliente", { maxlength: 20, valor: c ? c.doc : "", autocapitalize: "characters", disabled: !c }, c ? "Fica só neste aparelho." : "Coloque o cliente no orçamento primeiro."), cd = campo("Código do serviço", { maxlength: 40, valor: db.perfil.codigo }, "O site pede. Descubra uma vez com o contador e deixe guardado."), dados = h("div", { class: "cartao" });
-        function l() { var x = c && D.doc(c.doc); dados.textContent = ""; por(dados, [lin("Dia do serviço", (o.feito || o.data || D.dia()).split("-").reverse().join("/")), lin(x && x.tipo === "empresa" ? "CNPJ" : "CPF", x && x.texto), lin("Nome do cliente", c && c.nome), lin("Endereço", c && c.endereco), lin("Código do serviço", db.perfil.codigo), lin("O que foi feito", (o.servico.trim() || "Serviço") + ". Orçamento número " + o.num + "."), lin(t.material && t.maoDeObra ? "Total cobrado" : "Valor", C.reais(t.total).slice(3)), t.material > 0 && t.maoDeObra > 0 && lin("Só a mão de obra", C.reais(t.maoDeObra).slice(3))]); }
-        d.campo.addEventListener("input", function () { semErro(d.campo); }); d.campo.addEventListener("change", function () { var v = d.campo.value.trim(), x = D.doc(v); if (v && !x) return erro(d.campo, "Confira o número. Algum dígito não bate."); c.doc = d.campo.value = x ? x.texto : ""; guardar(); l(); });
-        cd.campo.addEventListener("change", function () { db.perfil.codigo = cd.campo.value.trim(); guardar(); l(); }); l();
-        por(passos, [h("h2", {}, "1. Confira os dados"), d, cd, h("h2", {}, "2. Copie para o site"), dados, t.material > 0 && t.maoDeObra > 0 && h("p", { class: "dica" }, "Material na nota tem regra própria. Pergunte ao contador qual dos dois valores usar."), h("h2", {}, "3. Faça no site do governo"), h("a", { class: "bt", target: "_blank", rel: "noopener noreferrer", href: "https://www.nfse.gov.br/EmissorNacional/" }, ic("nota"), "Abrir o site oficial"), h("p", { class: "dica", style: "margin-top:10px" }, "Na primeira vez, entre com a conta gov.br ou toque em Fazer primeiro acesso. Este aplicativo não emite a nota e nunca pede a sua senha."), h("h2", {}, "4. Anote que fez"), num, bt("Já fiz a nota", "visto", function () { fecha(); mudar(function () { o.nota = { st: "feita", num: num.campo.value.trim(), para: para }; }, "Anotado: nota feita."); }, "dois")]);
+        var r = db.perfil.regime, falta = !dc; regra.textContent = regraNota(para); passos.textContent = ""; if (!r || r === "sem") return;
+        var d = campo(para === "empresa" ? "CNPJ do cliente" : "CPF do cliente", { maxlength: 20, valor: c ? c.doc : "", autocapitalize: "characters", disabled: !c }, c ? "Fica só neste aparelho." : "Primeiro peça os dados ou coloque o cliente no orçamento."), dados = h("div", { class: "cartao" });
+        function l() { dados.textContent = ""; por(dados, dadosNota(o).map(function (x) { return lin(x[0], x[1]); })); }
+        d.campo.addEventListener("input", function () { semErro(d.campo); }); d.campo.addEventListener("change", function () { var v = d.campo.value.trim(), x = D.doc(v); if (v && !x) return erro(d.campo, "Confira o número. Algum dígito não bate."); c.doc = d.campo.value = x ? x.texto : ""; guardar(); l(); }); l();
+        var mei = r === "mei", feito = db.perfil.guia.length > 3;
+        por(passos, [h("h2", {}, "1. Dados do cliente"), falta && h("p", {}, "Não tem o CPF ou CNPJ? O cliente preenche por um link."), bt(falta ? "Pedir os dados ao cliente" : "Pedir de novo", "whats", function () { fecha(); folhaPedir(o, volta); }, falta ? "" : "tres"), bt("Colar a resposta", "copiar", function () { fecha(); folhaColar(o, volta); }, "tres"), d,
+          h("h2", {}, "2. Confira e copie"), dados, t.material > 0 && t.maoDeObra > 0 && h("p", { class: "dica" }, "Material na nota tem regra própria. Pergunte ao contador qual dos dois valores usar."),
+          h("h2", {}, "3. Faça a nota"), mei ? [h("p", {}, feito ? "No NFS-e Mobile, toque em Emitir NFS-e, escolha o serviço salvo e coloque o valor." : "O aplicativo oficial do governo é o jeito mais curto. Antes da primeira nota, prepare o seu acesso."), !feito && bt("Preparar uma vez só", "visto", function () { fecha(); ir("#/guia"); }), fora("Abrir o NFS-e Mobile", "nota", lojaNota(), feito ? "" : "tres"), fora("Fazer pelo site", null, EMISSOR, "tres")] : fora("Abrir o site oficial", "nota", EMISSOR),
+          bt("Mandar para o contador", "whats", function () { fecha(); folhaContador(o); }, "tres"), h("p", { class: "dica", style: "margin-top:10px" }, "Este aplicativo não emite a nota e nunca pede a sua senha do governo."),
+          h("h2", {}, "4. Anote que fez"), num, bt("Já fiz a nota", "visto", function () { fecha(); mudar(function () { o.nota = { st: "feita", num: num.campo.value.trim(), para: para }; }, "Anotado: nota feita."); }, "dois")]);
       }
       pinta();
-      return [h("p", { class: "rot" }, "Como você trabalha?"), escolher([["mei", "Sou MEI"], ["outra", "Outra empresa"], ["sem", "Sem CNPJ"]], db.perfil.regime, function (v) { db.perfil.regime = v; guardar(); pinta(); }, "Como você trabalha"), h("p", { class: "rot" }, "O cliente é"), escolher([["pessoa", "Pessoa"], ["empresa", "Empresa"]], para, function (v) { para = v; pinta(); }, "O cliente é"), regra, passos,
+      return [h("p", { class: "rot" }, "Como você trabalha?"), escolher([["mei", "Sou MEI"], ["outra", "Outra empresa"], ["sem", "Sem CNPJ"]], db.perfil.regime, function (v) { db.perfil.regime = v; guardar(); pinta(); }, "Como você trabalha"), h("p", { class: "rot" }, "O cliente é"), escolher([["pessoa", "Pessoa"], ["empresa", "Empresa"]], para, function (v) { para = o.nota.para = v; guardar(); pinta(); }, "O cliente é"), regra, passos,
         bt(o.nota.st ? "Voltar para sem nota" : "Este não precisa de nota", null, function () { fecha(); mudar(function () { o.nota = { st: o.nota.st ? "" : "nao", num: "", para: para }; }, "Anotado."); }, "tres"),
         h("a", { class: "txt fim", target: "_blank", rel: "noopener noreferrer", href: "https://www.gov.br/memp/pt-br/assuntos/noticias/mei-podera-usar-declaracao-anual-no-lugar-da-nota-fiscal-para-pessoas-fisicas" }, "Ler a regra no site do governo")];
     });
@@ -123,7 +169,6 @@
   function linhaBt(icone, t, s, f) { return h("button", { type: "button", class: "linha", onclick: f }, bola(icone), h("span", { class: "m" }, h("b", {}, t), h("span", { class: "sub" }, s)), ic("ir")); }
 
   /* ---------- telas ---------- */
-  var telas = {};
   function resolver() {
     var d = D.dores(db), m = doMes(D.dia().slice(0, 7)), deve = d.cobrar.reduce(function (s, o) { return s + D.falta(o); }, 0);
     function a(r, icone, t, s, tem) { return h("a", { href: "#/" + r, class: tem ? "tem" : "" }, ic(icone), h("b", {}, t), h("span", {}, s)); }
@@ -137,7 +182,7 @@
   telas.notas = function () {
     var l = D.dores(db).notas, f = recentes().filter(function (o) { return o.nota.st; });
     function li(o) { return h("button", { type: "button", class: "linha", onclick: function () { folhaNota(o); } }, h("span", { class: "m" }, h("b", {}, o.servico.trim() || "Serviço"), h("span", { class: "sub" }, nomeCli(o) + (o.feito ? ", feito " + haDias(o.feito) : "")), h("br"), seloNota(o)), h("span", { class: "v" }, C.reais(total(o))), ic("ir")); }
-    return { titulo: "Nota fiscal", volta: "#/inicio", corpo: [h("p", { class: "tit" }, "O cliente pediu nota?"), h("p", { style: "margin:8px 0 18px" }, "Aqui os dados ficam prontos para copiar. A nota você faz no site do governo."), l.length ? h("div", { class: "lista" }, l.map(li)) : nada("nota", "Nenhum serviço sem nota", "Quando você marcar um serviço como feito, ele aparece aqui."), f.length > 0 && [h("h2", {}, "Já resolvidas"), h("div", { class: "lista" }, f.map(li))]] };
+    return { titulo: "Nota fiscal", volta: "#/inicio", corpo: [h("p", { class: "tit" }, "O cliente pediu nota?"), h("p", { style: "margin:8px 0 18px" }, "Aqui os dados ficam prontos para copiar. A nota sai pelo aplicativo do governo, pelo site ou com o seu contador."), db.perfil.regime !== "outra" && db.perfil.guia.length < 4 && h("a", { class: "linha", style: "margin-bottom:14px", href: "#/guia" }, bola("visto"), h("span", { class: "m" }, h("b", {}, "Preparar uma vez só"), h("span", { class: "sub" }, db.perfil.guia.length ? "Você fez " + db.perfil.guia.length + " de 4" : "Para MEI: 4 passos e cada nota fica curta")), ic("ir")), l.length ? h("div", { class: "lista" }, l.map(li)) : nada("nota", "Nenhum serviço sem nota", "Quando você marcar um serviço como feito, ele aparece aqui."), f.length > 0 && [h("h2", {}, "Já resolvidas"), h("div", { class: "lista" }, f.map(li))]] };
   };
   telas.cobrar = function () {
     var l = D.dores(db).cobrar;
@@ -339,7 +384,7 @@
   function trazer(e) { var f = e.target.files[0]; e.target.value = ""; if (!f) return; if (f.size > 5e6) return avisar("Arquivo grande demais para ser uma cópia do aplicativo."); f.text().then(function (t) { var x = null; try { x = D.limpar(JSON.parse(t)); } catch (er) {} if (!x) return avisar("Este arquivo não é uma cópia do Dono do Serviço."); folha("Trazer esta cópia?", function (fecha) { return [h("p", { style: "margin-top:10px" }, "Ela tem " + x.orcamentos.length + " orçamentos e " + x.clientes.length + " clientes. Vai ficar no lugar do que está aqui agora."), bt("Trazer cópia", "visto", function () { fecha(); mudar(function () { db = x; }, "Cópia trazida."); aspecto(); }), bt("Deixar como está", null, fecha, "tres")]; }); }); }
   telas.situacao = function () {
     function g(t, cl, r, l) { return h("div", { class: "cartao" }, h("h2", { style: "margin-top:0" }, t), h("ul", { class: "lista" }, l.map(function (x) { return h("li", {}, h("span", { class: "selo " + cl }, r), " ", x); }))); }
-    return { titulo: "O que já funciona", menu: true, corpo: [g("Pode usar", "pronto", "Funciona", ["Orçamento com material, mão de obra e total", "PDF e mensagem para o WhatsApp", "Lista de compras separada", "Clientes e histórico", "Agenda de visitas e serviços", "Andamento do serviço", "Anotar pagamento, cobrar quem deve e dar recibo", "Dados da nota fiscal prontos para copiar", "Quanto sobrou de cada serviço", "Uso sem internet depois de aberto"]), g("É só para experimentar", "enviado", "Exemplo", ["Modelos de serviço com preço fictício", "Dados de exemplo da primeira tela"]), g("Ainda não existe", "", "Vem depois", ["Conta com senha e uso em dois aparelhos", "Emitir a nota sem sair do aplicativo", "Aviso de compromisso no celular", "Cobrar por Pix ou cartão pelo aplicativo", "Cliente aprovar pela internet", "Serviço adicional com novo aceite", "Equipe com vários funcionários"])] };
+    return { titulo: "O que já funciona", menu: true, corpo: [g("Pode usar", "pronto", "Funciona", ["Orçamento com material, mão de obra e total", "PDF e mensagem para o WhatsApp", "Lista de compras separada", "Clientes e histórico", "Agenda de visitas e serviços", "Andamento do serviço", "Anotar pagamento, cobrar quem deve e dar recibo", "Link para o cliente mandar os dados da nota", "Nota pronta para o aplicativo do governo ou o contador", "Quanto sobrou de cada serviço", "Uso sem internet depois de aberto"]), g("É só para experimentar", "enviado", "Exemplo", ["Modelos de serviço com preço fictício", "Dados de exemplo da primeira tela"]), g("Ainda não existe", "", "Vem depois", ["Conta com senha e uso em dois aparelhos", "Emitir a nota sem sair do aplicativo", "Aviso de compromisso no celular", "Cobrar por Pix ou cartão pelo aplicativo", "Cliente aprovar pela internet", "Serviço adicional com novo aceite", "Equipe com vários funcionários"])] };
   };
 
   /* ---------- entrada ---------- */
@@ -353,7 +398,7 @@
 
   function aspecto() { var r = document.documentElement; r.classList.toggle("letra", !!(db && db.perfil.letra)); r.classList.toggle("escuro", !!(db && db.perfil.tema === "escuro")); }
   function barra(atual) {
-    var pai = { orcamento: "orcamentos", editar: "orcamentos", cliente: "clientes", situacao: "menu", notas: "inicio", cobrar: "inicio", sobrou: "inicio", lembrar: "inicio" }[atual] || atual, n = $("nav"); n.textContent = "";
+    var pai = { orcamento: "orcamentos", editar: "orcamentos", cliente: "clientes", situacao: "menu", notas: "inicio", cobrar: "inicio", sobrou: "inicio", lembrar: "inicio", guia: "inicio" }[atual] || atual, n = $("nav"); n.textContent = "";
     [["inicio", "Início"], ["orcamentos", "Orçamentos"], ["servicos", "Serviços", "so-largo"], ["clientes", "Clientes", "so-largo"], ["agenda", "Agenda"], ["financeiro", "Financeiro"], ["perfil", "Perfil", "so-largo"], ["menu", "Mais", "so-fino"]].forEach(function (x) { var a = pai === x[0] || (x[0] === "menu" && ["servicos", "clientes", "perfil"].indexOf(pai) >= 0); n.appendChild(h("a", { href: "#/" + x[0], class: x[2], "aria-current": a ? "page" : null }, ic(x[0]), x[1])); });
   }
   function faixa() {
